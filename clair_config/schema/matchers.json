@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/matchers.json",
+  "type": "object",
+  "properties": {
+    "config": {
+      "$ref": "any_config.json"
+    },
+    "names": {
+      "type": [ "null", "array" ],
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "additionalProperties": false
+}

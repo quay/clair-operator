@@ -1,0 +1,18 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/tls.json",
+  "type": [ "null", "object" ],
+  "required": [ "root_ca", "cert", "key" ],
+  "properties": {
+    "cert": {
+      "type": "string"
+    },
+    "key": {
+      "type": "string"
+    },
+    "root_ca": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false
+}

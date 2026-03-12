@@ -17,15 +17,17 @@ use std::{
 };
 
 use json_patch::{Patch, PatchError, merge, patch};
+use jsonschema::ValidationError;
 #[cfg(feature = "k8s")]
 use k8s_openapi::api::core::v1::{ConfigMap, Secret};
 use libc::free;
-use serde_json::{Error as JsonError, Value, from_slice, to_vec};
+use serde_json::{Error as JsonError, Value, from_slice, from_value, to_vec};
 #[cfg(feature = "tokio")]
 use tokio::task::{JoinError, spawn_blocking};
 use tracing::{debug, trace};
 
 mod sys;
+mod schema;
 
 /// Error enumerates the errors reported by this module.
 #[derive(Debug)]
@@ -72,6 +74,12 @@ impl From<JsonError> for Error {
 impl From<PatchError> for Error {
     fn from(err: PatchError) -> Self {
         Self::Patch(err)
+    }
+}
+
+impl From<ValidationError<'_>> for Error {
+    fn from(err: ValidationError) -> Self {
+        Self::Validation(err.to_string())
     }
 }
 
@@ -149,25 +157,29 @@ impl Parts {
     }
 
     fn render(&self) -> Result<Vec<u8>> {
-        let doc = from_slice(&self.root)?;
-        let doc = self
-            .dropins
-            .iter()
-            .fold(doc, |mut doc, (name, (buf, is_patch))| {
-                if *is_patch {
-                    let p: Patch = from_slice(buf).expect("failed to load patch");
-                    trace!(name, "applying patch");
-                    patch(&mut doc, &p).expect("failed to apply patch");
-                } else {
-                    let m: Value = from_slice(buf).expect("failed to parse JSON");
-                    trace!(name, "merging config");
-                    merge(&mut doc, &m);
-                };
-                doc
-            });
+        let mut doc = from_slice(&self.root)?;
+        schema::CONFIG.validate(&doc)?;
+
+        for (name, (buf, is_patch)) in &self.dropins {
+            let v: Value = from_slice(buf)?;
+            if *is_patch {
+                schema::PATCH.validate(&v)?;
+                trace!(name, "applying patch");
+                let p: Patch = from_value(v)?;
+                patch(&mut doc, &p).expect("failed to apply patch");
+            } else {
+                schema::CONFIG.validate(&v)?;
+                trace!(name, "merging config");
+                merge(&mut doc, &v);
+            };
+        }
+        schema::CONFIG.validate(&doc)?;
         trace!("config rendered");
-        let doc = to_vec(&doc)?;
-        Ok(doc)
+        for lint in schema::lint(&doc) {
+            debug!(lint, "lint");
+        }
+
+        to_vec(&doc).map_err(Error::from)
     }
 }
 

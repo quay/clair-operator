@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/listen_address.json",
+  "title": "Listen Address",
+  "description": "An address suitable for passing to go's `net.Dial`.",
+  "type": "string"
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/any_config.json",
+  "type": "object",
+  "patternProperties": {
+    ".+": {
+      "type": "object"
+    }
+  }
+}

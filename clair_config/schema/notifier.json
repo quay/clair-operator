@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/notifier.json",
+  "type": "object",
+  "required": [ "connstring", "indexer_addr", "matcher_addr" ],
+  "properties": {
+    "amqp": {
+      "type": [ "null", "object" ],
+      "required": [ "exchange", "routing_key", "callback", "uris" ],
+      "properties": {
+        "callback": {
+          "type": "string"
+        },
+        "direct": {
+          "type": "boolean"
+        },
+        "exchange": {
+          "type": "object",
+          "required": [ "name", "type" ],
+          "properties": {
+            "type": {
+              "type": "string"
+            },
+            "auto_delete": {
+              "type": "boolean"
+            },
+            "durability": {
+              "type": "boolean"
+            },
+            "name": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "rollup": {
+          "type": "integer"
+        },
+        "routing_key": {
+          "type": "string"
+        },
+        "tls": {
+          "type": [ "null", "object" ],
+          "required": [ "root_ca", "cert", "key" ],
+          "properties": {
+            "cert": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "root_ca": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "uris": {
+          "type": [ "null", "array" ],
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "connstring": {
+      "type": "string"
+    },
+    "delivery_interval": {
+      "type": "integer"
+    },
+    "disable_summary": {
+      "type": "boolean"
+    },
+    "indexer_addr": {
+      "type": "string"
+    },
+    "matcher_addr": {
+      "type": "string"
+    },
+    "migrations": {
+      "type": "boolean"
+    },
+    "poll_interval": {
+      "type": "integer"
+    },
+    "stomp": {
+      "type": [ "null", "object" ],
+      "required": [ "callback", "destination", "uris" ],
+      "properties": {
+        "callback": {
+          "type": "string"
+        },
+        "destination": {
+          "type": "string"
+        },
+        "direct": {
+          "type": "boolean"
+        },
+        "rollup": {
+          "type": "integer"
+        },
+        "tls": {
+          "type": [ "null", "object" ],
+          "required": [ "root_ca", "cert", "key" ],
+          "properties": {
+            "cert": {
+              "type": "string"
+            },
+            "key": {
+              "type": "string"
+            },
+            "root_ca": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "uris": {
+          "type": [ "null", "array" ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "user": {
+          "type": [ "null", "object" ],
+          "required": [ "login", "passcode" ],
+          "properties": {
+            "login": {
+              "type": "string"
+            },
+            "passcode": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "webhook": {
+      "type": [ "null", "object" ],
+      "required": [ "target", "callback" ],
+      "properties": {
+        "callback": {
+          "type": "string"
+        },
+        "headers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [ "null", "array" ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "signed": {
+          "type": "boolean"
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

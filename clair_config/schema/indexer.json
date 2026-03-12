@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/indexer.json",
+  "type": "object",
+  "required": [ "connstring" ],
+  "properties": {
+    "airgap": {
+      "type": "boolean"
+    },
+    "connstring": {
+      "type": "string"
+    },
+    "index_report_request_concurrency": {
+      "type": "integer"
+    },
+    "layer_scan_concurrency": {
+      "type": "integer"
+    },
+    "migrations": {
+      "type": "boolean"
+    },
+    "scanlock_retry": {
+      "type": "integer"
+    },
+    "scanner": {
+      "type": "object",
+      "properties": {
+        "dist": {
+          "$ref": "any_config.json"
+        },
+        "package": {
+          "$ref": "any_config.json"
+        },
+        "repo": {
+          "$ref": "any_config.json"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

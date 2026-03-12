@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/metrics.json",
+  "type": "object",
+  "required": [ "name" ],
+  "properties": {
+    "name": {
+      "type": "string"
+    },
+    "otlp": {
+      "type": "object",
+      "properties": {
+        "grpc": {
+          "type": [ "null", "object" ],
+          "properties": {
+            "client_tls": {
+              "type": [ "null", "object" ],
+              "required": [ "root_ca", "cert", "key" ],
+              "properties": {
+                "cert": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "root_ca": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "compression": {
+              "type": "integer"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "insecure": {
+              "type": "boolean"
+            },
+            "reconnect": {
+              "type": [ "null", "integer" ]
+            },
+            "service_config": {
+              "type": "string"
+            },
+            "timeout": {
+              "type": [ "null", "integer" ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "http": {
+          "type": [ "null", "object" ],
+          "properties": {
+            "client_tls": {
+              "type": [ "null", "object" ],
+              "required": [ "root_ca", "cert", "key" ],
+              "properties": {
+                "cert": {
+                  "type": "string"
+                },
+                "key": {
+                  "type": "string"
+                },
+                "root_ca": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false
+            },
+            "compression": {
+              "type": "integer"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "headers": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "insecure": {
+              "type": "boolean"
+            },
+            "timeout": {
+              "type": [ "null", "integer" ]
+            },
+            "url_path": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "prometheus": {
+      "type": "object",
+      "properties": {
+        "endpoint": {
+          "type": [ "null", "string" ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

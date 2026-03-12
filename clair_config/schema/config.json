@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/config.json",
+  "title": "",
+  "description": "",
+  "type": "object",
+  "properties": {
+    "auth": {
+      "$ref": "auth.json"
+    },
+    "http_listen_addr": {
+      "default": ":6060",
+      "$ref": "listen_address.json"
+    },
+    "indexer": {
+      "$ref": "indexer.json"
+    },
+    "introspection_addr": {
+      "default": ":8089",
+      "$ref": "listen_address.json"
+    },
+    "log_level": {
+      "default": "info",
+      "enum": [
+        "debug",
+        "debug-color",
+        "info",
+        "warn",
+        "error",
+        "fatal",
+        "panic"
+      ]
+    },
+    "matcher": {
+      "$ref": "matcher.json"
+    },
+    "matchers": {
+      "$ref": "matchers.json"
+    },
+    "metrics": {
+      "$ref": "metrics.json"
+    },
+    "notifier": {
+      "$ref": "notifier.json"
+    },
+    "tls": {
+      "$ref": "tls.json"
+    },
+    "trace": {
+      "$ref": "trace.json"
+    },
+    "updaters": {
+      "$ref": "updaters.json"
+    }
+  }
+}

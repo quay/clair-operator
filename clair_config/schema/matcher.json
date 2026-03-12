@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://clairproject.org/schema/config/v1/matcher.json",
+  "type": "object",
+  "required": [ "connstring", "indexer_addr", "update_retention" ],
+  "properties": {
+    "cache_age": {
+      "type": "integer"
+    },
+    "connstring": {
+      "type": "string"
+    },
+    "disable_enrichment": {
+      "type": "boolean"
+    },
+    "disable_updaters": {
+      "type": "boolean"
+    },
+    "indexer_addr": {
+      "type": "string"
+    },
+    "max_conn_pool": {
+      "type": "integer"
+    },
+    "migrations": {
+      "type": "boolean"
+    },
+    "period": {
+      "type": "integer"
+    },
+    "update_retention": {
+      "type": "integer"
+    }
+  },
+  "additionalProperties": false
+}

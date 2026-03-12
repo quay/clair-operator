@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "id": "https://json.schemastore.org/json-patch.json",
+  "title": "JSON schema for JSONPatch files",
+  "type": "array",
+  "items": {
+    "oneOf": [
+      {
+        "required": [ "value", "op", "path" ],
+        "properties": {
+          "op": {
+            "description": "The operation to perform.",
+            "type": "string",
+            "enum": [ "add", "replace", "test" ]
+          },
+          "path": {
+            "$ref": "#/definitions/path"
+          },
+          "value": {
+            "description": "The value to add, replace or test."
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "required": [ "op", "path" ],
+        "properties": {
+          "op": {
+            "description": "The operation to perform.",
+            "type": "string",
+            "enum": [ "remove" ]
+          },
+          "path": {
+            "$ref": "#/definitions/path"
+          }
+        },
+        "additionalProperties": false
+      },
+      {
+        "required": [ "from", "op", "path" ],
+        "properties": {
+          "from": {
+            "description": "A JSON Pointer path pointing to the location to move/copy from.",
+            "$ref": "#/definitions/path",
+            "pattern": "^#?(|(/([^/~]|~[01])*)*)$"
+          },
+          "op": {
+            "description": "The operation to perform.",
+            "type": "string",
+            "enum": [ "move", "copy" ]
+          },
+          "path": {
+            "$ref": "#/definitions/path"
+          }
+        },
+        "additionalProperties": false
+      }
+    ]
+  },
+  "definitions": {
+    "path": {
+      "description": "A JSON Pointer path.",
+      "type": "string",
+      "pattern": "^#?(|(/([^/~]|~[01])*)*)$"
+    }
+  }
+}
