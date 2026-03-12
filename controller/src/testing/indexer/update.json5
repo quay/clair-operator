@@ -1,0 +1,14 @@
+[
+  { op: "add", path: "/status/condtions", value: [] },
+  {
+    op: "add",
+    path: "/status/condtions/-",
+    value: {
+      type: "clairproject.org/IndexerCreated",
+      status: "True",
+      reason: "Irrelevant",
+      lastTransitionTime: "2026-01-01T00:00:00Z",
+      observedGeneration: 1,
+    },
+  },
+]

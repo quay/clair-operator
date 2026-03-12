@@ -1,0 +1,4 @@
+[
+  { op: "add", path: "/metadata/deletionTimestamp", value: "2026-01-01T00:00:00Z" },
+  { op: "add", path: "/metadata/resourceVersion", value: "1" },
+]

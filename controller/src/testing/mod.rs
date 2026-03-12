@@ -9,21 +9,19 @@ use json_patch::merge;
 use k8s_openapi::{
     DeepMerge,
     api::{batch::v1::Job, core::v1::ConfigMap, events::v1::Event},
-    apimachinery::pkg::apis::meta::v1::Time,
-    jiff::Timestamp,
 };
 use kube::{
     Resource, ResourceExt,
     client::{Body, Client},
     runtime::events::Recorder,
 };
-use serde_json::{Value, from_value, json};
+use serde_json::{Value, json};
 use strum::{EnumString, IntoStaticStr};
 use tower_test::mock::SendResponse;
 
 use super::*;
-use crate::condition::{Conditions, new as new_condition};
-use api::v1alpha1::{Clair, ClairSpec, ClairStatus, Indexer, Matcher};
+use crate::condition::Conditions;
+use api::v1alpha1::{Clair, ClairStatus, Indexer, Matcher};
 
 pub use test_log::test;
 
@@ -64,6 +62,25 @@ pub struct ClairServerVerifier {
     state: BTreeMap<String, Value>,
 }
 
+macro_rules! load_json {
+    ($path:ident) => {
+        json5::from_str(include_str!(concat!(stringify!($path), "/base.json5")))
+            .expect("static JSON")
+    };
+    ($base:ident, $patch:ident) => {{
+        let mut b: serde_json::Value = load_json!($base);
+        let p: json_patch::Patch = json5::from_str(include_str!(concat!(
+            stringify!($base),
+            "/",
+            stringify!($patch),
+            ".json5"
+        )))
+        .expect("static patch");
+        json_patch::patch(&mut b, &p).expect("static patch should apply");
+        serde_json::from_value(b).expect("patched value should convert")
+    }};
+}
+
 /// Scenarios we want to test for
 #[derive(Debug)]
 pub enum ClairScenario {
@@ -81,350 +98,66 @@ pub enum ClairScenario {
     Indexer(IndexerScenario),
     /// ...
     Matcher(MatcherScenario),
+    /// ...
+    AdminPost(AdminPostScenario),
 }
 
 impl ClairScenario {
     pub fn object(&self) -> Clair {
-        use condition::Status::*;
-        use condition::Type::*;
-
         match self {
             Self::Finalizer(scenario) => {
                 use FinalizerScenario::*;
-
-                let mut c: Clair = from_value(json!({
-                    "version": Clair::api_version(&()),
-                    "kind": Clair::kind(&()),
-                    "metadata": {
-                        "namespace": "default",
-                        "name": "test",
-                        "uid": "42",
-                        "generation": 1,
-                        "finalizers": [crate::clairs::FINALIZER],
-                    },
-                    "spec": {
-                        "image": "example.com/clair:1.2.3",
-                        "databases": {
-                            "indexer": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                            "matcher": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                        },
-                    },
-                    "status": { },
-                }))
-                .expect("static JSON");
                 match scenario {
-                    Create => {
-                        c.metadata.finalizers = None;
-                    }
-                    Event => {
-                        c.spec = ClairSpec::default();
-                    }
-                    Cleanup => {
-                        c.metadata.deletion_timestamp = Time::from(Timestamp::now()).into();
-                    }
-                };
-                c
+                    Create => load_json!(finalizer, create),
+                    Event => load_json!(finalizer, event),
+                    Cleanup => load_json!(finalizer, cleanup),
+                }
             }
-            Self::Ready => from_value(json!({
-                "version": Clair::api_version(&()),
-                "kind": Clair::kind(&()),
-                "metadata": {
-                    "namespace": "default",
-                    "name": "test",
-                    "uid": "42",
-                    "finalizers": [ crate::clairs::FINALIZER ],
-                    "generation": 1,
-                },
-                "spec": {
-                    "image": "example.com/clair:1.2.3",
-                    "databases": {
-                        "indexer": {
-                            "name": "test",
-                            "key": "database",
-                        },
-                        "matcher": {
-                            "name": "test",
-                            "key": "database",
-                        },
-                    },
-                },
-                "status": {
-                    "config": {
-                        "root": {
-                            "name": "test",
-                            "key": "config.json",
-                        },
-                    },
-                },
-            }))
-            .expect("static JSON"),
-            Self::Configuration(scenario) => {
-                use ConfigurationScenario::*;
-                let c: Clair = from_value(json!({
-                    "version": Clair::api_version(&()),
-                    "kind": Clair::kind(&()),
-                    "metadata": {
-                        "namespace": "default",
-                        "name": "test",
-                        "uid": "42",
-                        "finalizers": [ crate::clairs::FINALIZER ],
-                        "generation": 2,
-                    },
-                    "spec": {
-                        "image": "example.com/clair:1.2.3",
-                        "databases": {
-                            "indexer": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                            "matcher": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                        },
-                    },
-                    "status": { },
-                }))
-                .expect("static JSON");
-                match scenario {
-                    Create => (),
-                    Created => (),
-                };
-                c
-            }
+            Self::Ready => load_json!(ready),
+            Self::Configuration(_scenario) => load_json!(configuration),
             Self::AdminPre(scenario) => {
                 use AdminPreScenario::*;
-                let mut c: Clair = from_value(json!({
-                    "version": Clair::api_version(&()),
-                    "kind": Clair::kind(&()),
-                    "metadata": {
-                        "namespace": "default",
-                        "name": "test",
-                        "uid": "42",
-                        "finalizers": [ crate::clairs::FINALIZER ],
-                        "generation": 2,
-                    },
-                    "spec": {
-                        "image": "example.com/clair:1.2.3",
-                        "databases": {
-                            "indexer": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                            "matcher": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                        },
-                    },
-                    "status": {
-                        "config": {
-                            "root": {
-                                "name": "test",
-                                "key": "config.json",
-                            },
-                        },
-                    },
-                }))
-                .expect("static JSON");
                 match scenario {
-                    New => (),
-                    Unversioned => {
-                        c.spec.image = Some("example.com/clair:noversion".into());
-                    }
-                    SpecChanged => {
-                        let mut cnd =
-                            new_condition(&c, AdminPreJobDone, True, TestReason::Irrelevant, "");
-                        cnd.observed_generation = Some(1);
-                        let status = c.status.as_mut().expect("status exists");
-                        status.image = Some("example.com/clair:1.0.0".into());
-                        status.conditions = vec![cnd].into();
-                    }
+                    New => load_json!(admin_pre),
+                    Unversioned => load_json!(admin_pre, unversioned),
+                    SpecChanged => load_json!(admin_pre, spec_changed),
                     SpecUnchangedCheck | SpecUnchangedDone => {
-                        let cnd = new_condition(
-                            &c,
-                            AdminPreJobDone,
-                            False,
-                            clairs::reason::Admin::ImageUpdated,
-                            "",
-                        );
-                        let status = c.status.as_mut().expect("status exists");
-                        status.image = Some("example.com/clair:1.0.0".into());
-                        status.conditions = vec![cnd].into();
+                        load_json!(admin_pre, spec_unchanged)
                     }
-                };
-                c
+                }
             }
             Self::PromoteImage(scenario) => {
                 use PromoteImageScenario::*;
-                let mut c: Clair = from_value(json!({
-                    "version": Clair::api_version(&()),
-                    "kind": Clair::kind(&()),
-                    "metadata": {
-                        "namespace": "default",
-                        "name": "test",
-                        "uid": "42",
-                        "finalizers": [ crate::clairs::FINALIZER ],
-                        "generation": 2,
-                    },
-                    "spec": {
-                        "image": "example.com/clair:1.2.3",
-                        "databases": {
-                            "indexer": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                            "matcher": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                        },
-                    },
-                    "status": {
-                        "image": "example.com/clair:1.2.0",
-                        "config": {
-                            "root": {
-                                "name": "test",
-                                "key": "config.json",
-                            },
-                        },
-                    },
-                }))
-                .expect("static JSON");
-
                 match scenario {
-                    NoCondition => (),
-                    OldCondition => {
-                        let mut cnd =
-                            new_condition(&c, AdminPreJobDone, True, TestReason::Irrelevant, "");
-                        cnd.observed_generation = Some(1);
-                        c.get_conditions_mut().expect("Clair has status").push(cnd);
-                    }
-                    SameImage => {
-                        let status = c.status.as_mut().expect("Clair has status");
-                        status.image = c.spec.image.clone();
-                    }
-                    NotReady => {
-                        let cnd =
-                            new_condition(&c, AdminPreJobDone, False, TestReason::Irrelevant, "");
-                        c.get_conditions_mut().expect("Clair has status").push(cnd);
-                    }
-                    Ready => {
-                        let cnd =
-                            new_condition(&c, AdminPreJobDone, True, TestReason::Irrelevant, "");
-                        c.get_conditions_mut().expect("Clair has status").push(cnd);
-                    }
-                };
-
-                c
+                    NoCondition => load_json!(promote_image),
+                    OldCondition => load_json!(promote_image, old_condition),
+                    SameImage => load_json!(promote_image, same_image),
+                    NotReady => load_json!(promote_image, not_ready),
+                    Ready => load_json!(promote_image, ready),
+                }
             }
             Self::Indexer(scenario) => {
                 use IndexerScenario::*;
 
-                let image = "example.com/clair:1.2.3";
-                let mut c: Clair = from_value(json!({
-                    "version": Clair::api_version(&()),
-                    "kind": Clair::kind(&()),
-                    "metadata": {
-                        "namespace": "default",
-                        "name": "test",
-                        "uid": "42",
-                        "finalizers": [ crate::clairs::FINALIZER ],
-                        "generation": 2,
-                    },
-                    "spec": {
-                        "image": image,
-                        "databases": {
-                            "indexer": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                            "matcher": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                        },
-                    },
-                    "status": {
-                        "image": image,
-                        "config": {
-                            "root": {
-                                "name": "test",
-                                "key": "config.json",
-                            },
-                        },
-                    },
-                }))
-                .expect("static JSON");
-
                 match scenario {
-                    Create => (),
-                    Update => {
-                        let mut cnd =
-                            new_condition(&c, IndexerCreated, True, TestReason::Irrelevant, "");
-                        cnd.observed_generation = Some(1);
-                        c.get_conditions_mut().expect("Clair has status").push(cnd);
-                    }
-                };
-
-                c
+                    Create => load_json!(indexer),
+                    Update => load_json!(indexer, update),
+                }
             }
             Self::Matcher(scenario) => {
                 use MatcherScenario::*;
 
-                let image = "example.com/clair:1.2.3";
-                let mut c: Clair = from_value(json!({
-                    "version": Clair::api_version(&()),
-                    "kind": Clair::kind(&()),
-                    "metadata": {
-                        "namespace": "default",
-                        "name": "test",
-                        "uid": "42",
-                        "finalizers": [ crate::clairs::FINALIZER ],
-                        "generation": 2,
-                    },
-                    "spec": {
-                        "image": image,
-                        "databases": {
-                            "indexer": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                            "matcher": {
-                                "name": "test",
-                                "key": "database",
-                            },
-                        },
-                    },
-                    "status": {
-                        "image": image,
-                        "config": {
-                            "root": {
-                                "name": "test",
-                                "key": "config.json",
-                            },
-                        },
-                    },
-                }))
-                .expect("static JSON");
-
                 match scenario {
-                    Create => (),
-                    Update => {
-                        let mut cnd =
-                            new_condition(&c, IndexerCreated, True, TestReason::Irrelevant, "");
-                        cnd.observed_generation = Some(1);
-                        c.get_conditions_mut().expect("Clair has status").push(cnd);
-                    }
-                };
-
-                c
+                    Create => load_json!(matcher),
+                    Update => load_json!(matcher, update),
+                }
+            }
+            Self::AdminPost(scenario) => {
+                use AdminPostScenario::*;
+                match scenario {
+                    Unversioned => load_json!(admin_post, unversioned),
+                    _ => todo!("AdminPost Clair object"),
+                }
             }
         }
     }
@@ -477,6 +210,16 @@ pub enum IndexerScenario {
 pub enum MatcherScenario {
     Create,
     Update,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, EnumString)]
+#[strum(serialize_all = "snake_case")]
+pub enum AdminPostScenario {
+    Unversioned,
+    PreJobNotDone,
+    IndexerNotCreated,
+    MatcherNotCreated,
+    NotifierNotCreated,
 }
 
 impl ClairServerVerifier {
@@ -584,6 +327,31 @@ impl ClairServerVerifier {
                     match which {
                         Create => self.matcher_create(c).await,
                         Update => self.matcher_update(c).await,
+                    }
+                }
+                AdminPost(which) => {
+                    use AdminPostScenario::*;
+                    let c = scenario.object();
+                    let meta = c.meta();
+                    let ns = meta.namespace.as_ref().unwrap();
+                    let name = meta.name.as_ref().unwrap();
+                    self.state.insert(
+                        Self::expected_path::<Job, _, _>(ns, name),
+                        json!({
+                            "version": "v1",
+                            "kind": "ConfigMap",
+                            "metadata": {
+                                "name": name,
+                                "namespace": ns,
+                            },
+                            "data": {
+                                "config.json": "{}",
+                            },
+                        }),
+                    );
+                    match which {
+                        Unversioned => self.admin_post_unversioned(c).await,
+                        _ => todo!("run: AdminPost: {which:?}"),
                     }
                 }
             }
@@ -1228,6 +996,22 @@ impl ClairServerVerifier {
             "unexpected Condition reason"
         );
 
+        Ok(srv)
+    }
+
+    async fn admin_post_unversioned(self, c: Clair) -> Result<Self> {
+        let (srv, _c) = self
+            .event(
+                c,
+                Event {
+                    type_: Some("Normal".into()),
+                    reason: Some("ImageRefNotVersioned".to_string()),
+                    action: Some("AdminPost".into()),
+                    note: Some("skipping \"admin\" jobs".into()),
+                    ..Default::default()
+                },
+            )
+            .await?;
         Ok(srv)
     }
 

@@ -1,0 +1,1 @@
+[{ op: "copy", path: "/status/image", from: "/spec/image" }]

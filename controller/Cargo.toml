@@ -97,6 +97,7 @@ features = ["json", "env-filter"]
 assert-json-diff = "2"
 http = "1"
 jsonpath-rust = "1"
+json5 = "1.3"
 tower = "0.5"
 tower-test = "0.4"
 simple_txtar = "1.1"

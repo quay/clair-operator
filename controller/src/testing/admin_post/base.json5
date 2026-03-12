@@ -1,0 +1,63 @@
+{
+  version: "clairproject.org/v1alpha1",
+  kind: "Clair",
+  metadata: {
+    namespace: "default",
+    name: "test",
+    uid: "42",
+    finalizers: ["clairproject.org/clairs"],
+    generation: 2,
+  },
+  spec: {
+    image: "example.com/clair:1.2.3",
+    databases: {
+      indexer: {
+        name: "test",
+        key: "database",
+      },
+      matcher: {
+        name: "test",
+        key: "database",
+      },
+    },
+  },
+  status: {
+    image: "example.com/clair:1.2.3",
+    config: {
+      root: {
+        name: "test",
+        key: "config.json",
+      },
+    },
+    conditions: [
+      {
+        type: "clairproject.org/AdminPreJobDone",
+        status: "True",
+        reason: "Irrelevant",
+        lastTransitionTime: "2026-01-01T00:00:00Z",
+        observedGeneration: 1,
+      },
+      {
+        type: "clairproject.org/IndexerCreated",
+        status: "True",
+        reason: "Irrelevant",
+        lastTransitionTime: "2026-01-01T00:00:00Z",
+        observedGeneration: 1,
+      },
+      {
+        type: "clairproject.org/MatcherCreated",
+        status: "True",
+        reason: "Irrelevant",
+        lastTransitionTime: "2026-01-01T00:00:00Z",
+        observedGeneration: 1,
+      },
+      {
+        type: "clairproject.org/NotifierCreated",
+        status: "True",
+        reason: "Irrelevant",
+        lastTransitionTime: "2026-01-01T00:00:00Z",
+        observedGeneration: 1,
+      },
+    ],
+  },
+}

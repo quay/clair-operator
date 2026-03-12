@@ -1,0 +1,1 @@
+[{ op: "replace", path: "/spec/image", value: "example.com/clair:noversion" }]

@@ -480,7 +480,6 @@ async fn promote_image(clair: &Clair, ctx: &Context) -> Result<()> {
 #[instrument(skip(clair, ctx), ret)]
 async fn admin_post(clair: &Clair, ctx: &Context) -> Result<()> {
     use apps::v1::Deployment;
-    info!(TODO = true, "write admin post job");
 
     let ns = clair
         .metadata
@@ -507,7 +506,7 @@ async fn admin_post(clair: &Clair, ctx: &Context) -> Result<()> {
 
     // Check that the conditions on this object are in the correct state:
     let ok = [
-        Some(Type::AdminPostJobDone),
+        Some(Type::AdminPreJobDone),
         Some(Type::IndexerCreated),
         Some(Type::MatcherCreated),
         spec.notifier
@@ -653,8 +652,10 @@ async fn cleanup_one(clair: Arc<Clair>, ctx: Arc<Context>) -> Result<Action> {
 
 #[cfg(test)]
 mod tests {
+    use std::str::FromStr;
+
     use super::*;
-    use crate::testing::*;
+    use crate::{clairs, testing::*, *};
 
     #[self::test(tokio::test(flavor = "multi_thread", worker_threads = 1))]
     async fn finalizer() {
@@ -715,9 +716,7 @@ mod tests {
     }
     #[cfg(test)]
     mod configuration {
-        use std::str::FromStr;
-
-        use crate::{clairs, testing::*, *};
+        use super::*;
 
         macro_rules! testcase {
             ($s:ident) => {
@@ -742,9 +741,7 @@ mod tests {
 
     #[cfg(test)]
     mod admin_pre {
-        use std::str::FromStr;
-
-        use crate::{clairs, testing::*, *};
+        use super::*;
 
         macro_rules! testcase {
             ($s:ident) => {
@@ -846,5 +843,31 @@ mod tests {
 
         testcase!(create);
         testcase!(update);
+    }
+
+    #[cfg(test)]
+    mod admin_post {
+        use super::*;
+
+        macro_rules! testcase {
+            ($s:ident) => {
+                #[self::test(tokio::test(flavor = "multi_thread", worker_threads = 1))]
+                async fn $s() {
+                    let tc = AdminPostScenario::from_str(stringify!($s)).unwrap();
+                    let tc = ClairScenario::AdminPost(tc);
+                    let (testctx, fakeserver) = Context::clair_tests();
+                    let c = tc.object();
+                    let mocksrv = fakeserver.run(tc);
+                    clairs::admin_post(&c, &testctx).await.expect("reconciler");
+                    timeout_after_1s(mocksrv).await;
+                }
+            };
+        }
+
+        //testcase!(new);
+        testcase!(unversioned);
+        //testcase!(spec_changed);
+        //testcase!(spec_unchanged_check);
+        //testcase!(spec_unchanged_done);
     }
 }

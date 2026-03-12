@@ -1,0 +1,16 @@
+[
+  { op: "add", path: "/status/image", value: "example.com/clair:1.0.0" },
+  {
+    op: "add",
+    path: "/status/conditions",
+    value: [
+      {
+        type: "clairproject.org/AdminPreJobDone",
+        status: "False",
+        reason: "ImageUpdated",
+        lastTransitionTime: "2026-01-01T00:00:00Z",
+        observedGeneration: 2,
+      },
+    ],
+  },
+]
