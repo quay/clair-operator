@@ -38,7 +38,7 @@
 
 use std::{collections::BTreeMap, sync::LazyLock};
 
-use gateway_networking_k8s_io::v1::httproutes::HTTPRoute;
+use gateway_networking_k8s_io::v1::{grpcroutes::GrpcRouteRulesMatches, httproutes::{HTTPRoute, HttpRouteRulesMatches}};
 use k8s_openapi::{
     api::{apps::v1::*, autoscaling::v2::*, batch::v1::*, core::v1::*},
     apimachinery::pkg::{
@@ -54,43 +54,8 @@ use api::v1alpha1::*;
 
 /// DEFAULT_CONFIG is a minimal default configuration for a Clair system.
 ///
-/// The returned value depends on the minimum version feature selected.
-pub static DEFAULT_CONFIG: LazyLock<String> = LazyLock::new(|| {
-    #[cfg(feature = "v1_4")]
-    let v = json!({
-        "http_listen_addr": ":6060",
-        "introspection_addr": ":8089",
-        "log_level": "info",
-        "matcher": { "migrations": true },
-        "indexer": { "migrations": true },
-        "notifier": { "migrations": true },
-        "metrics": {
-            "name": "prometheus"
-        },
-    });
-    #[cfg(feature = "v1_5")]
-    let v = json!({
-       "log_level": "info",
-       "matcher": { "migrations": true },
-       "indexer": { "migrations": true },
-       "notifier": { "migrations": true },
-       "metrics": {
-           "name": "prometheus"
-       },
-       "api": {
-            "v1": {
-                "enabled": true,
-                "network": "tcp",
-                "address": ":6060",
-            },
-       },
-       "introspection": {
-           "network": "tcp",
-           "address": ":8089",
-       },
-    });
-    json_string(&v).expect("programmer error: static data")
-});
+/// The value depends on the minimum version feature selected.
+pub static DEFAULT_CONFIG: &str = include_str!(concat!(env!("OUT_DIR"), "/", "embed_default_config.json"));
 
 const CONFIG_ROOT_KEY: &str = "config.json";
 const CONFIG_ROOT_VOLUME_NAME: &str = "root-config";
@@ -506,7 +471,7 @@ impl Build for ConfigMapBuilder {
             },
             data: BTreeMap::from([(
                 self.root_key.unwrap_or_else(|| CONFIG_ROOT_KEY.to_string()),
-                self.root_value.unwrap_or_else(|| DEFAULT_CONFIG.clone()),
+                self.root_value.unwrap_or_else(|| DEFAULT_CONFIG.to_string()),
             )])
             .into(),
             ..Default::default()
@@ -1014,7 +979,7 @@ enum RouteKind {
     Notifier,
 }
 
-impl From<&RouteKind> for gateway_networking_k8s_io::v1::httproutes::HttpRouteRulesMatches {
+impl From<&RouteKind> for HttpRouteRulesMatches {
     fn from(kind: &RouteKind) -> Self {
         use gateway_networking_k8s_io::v1::httproutes::*;
 
@@ -1035,7 +1000,7 @@ impl From<&RouteKind> for gateway_networking_k8s_io::v1::httproutes::HttpRouteRu
     }
 }
 
-impl From<&RouteKind> for Vec<gateway_networking_k8s_io::v1::grpcroutes::GrpcRouteRulesMatches> {
+impl From<&RouteKind> for Vec<GrpcRouteRulesMatches> {
     /// None, yet.
     fn from(_value: &RouteKind) -> Self {
         //use gateway_networking_k8s_io::v1::grpcroutes::*;
@@ -1537,7 +1502,7 @@ mod tests {
     {
         let prefix = modpath
             .rsplit_once("::")
-            .map(|(pre, suf)| if suf != "" { suf } else { pre })
+            .map(|(pre, suf)| if !suf.is_empty() { suf } else { pre })
             .unwrap();
         let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("fixtures")

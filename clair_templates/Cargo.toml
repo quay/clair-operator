@@ -19,16 +19,21 @@ strum.workspace = true
 thiserror = "2"
 
 [dev-dependencies]
-assert-json-diff = "2"
-jsonpath-rust = "1"
-simple_txtar = "1.1"
+assert-json-diff.workspace = true
+jsonpath-rust.workspace = true
+simple_txtar.workspace = true
+serde_json.workspace = true
 
 [dev-dependencies.k8s-openapi]
 workspace = true
 features = ["earliest"]
 
+[build-dependencies]
+serde_json.workspace = true
+json5.workspace = true
+
 [features]
-default = ["latest"]
+default = ["earliest"]
 __check = ["k8s-openapi/earliest"]
 
 latest = ["v1_5"]

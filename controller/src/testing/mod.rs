@@ -8,7 +8,7 @@ use http::{Request, Response, StatusCode};
 use json_patch::merge;
 use k8s_openapi::{
     DeepMerge,
-    api::{batch::v1::Job, core::v1::ConfigMap, events::v1::Event},
+    api::{apps::v1::Deployment, batch::v1::Job, core::v1::ConfigMap, events::v1::Event},
 };
 use kube::{
     Resource, ResourceExt,
@@ -156,6 +156,9 @@ impl ClairScenario {
                 use AdminPostScenario::*;
                 match scenario {
                     Unversioned => load_json!(admin_post, unversioned),
+                    IndexerNotCreated => load_json!(admin_post, indexer_not_created),
+                    MatcherNotCreated => load_json!(admin_post, matcher_not_created),
+                    NotifierNotCreated => load_json!(admin_post, notifier_not_created),
                     _ => todo!("AdminPost Clair object"),
                 }
             }
@@ -220,6 +223,8 @@ pub enum AdminPostScenario {
     IndexerNotCreated,
     MatcherNotCreated,
     NotifierNotCreated,
+    IndexerNotReady,
+    MatcherNotReady,
 }
 
 impl ClairServerVerifier {
@@ -309,7 +314,7 @@ impl ClairServerVerifier {
                         OldCondition => self.promote_image_no_change(c).await,
                         NotReady => self.promote_image_no_change(c).await,
                         NoCondition => self.promote_image_changed(c).await,
-                        SameImage => self.promote_image_changed(c).await,
+                        SameImage => self.promote_image_same(c).await,
                         Ready => self.promote_image_changed(c).await,
                     }
                 }
@@ -351,6 +356,9 @@ impl ClairServerVerifier {
                     );
                     match which {
                         Unversioned => self.admin_post_unversioned(c).await,
+                        IndexerNotCreated | MatcherNotCreated | NotifierNotCreated => {
+                            self.admin_post_not_created(c).await
+                        }
                         _ => todo!("run: AdminPost: {which:?}"),
                     }
                 }
@@ -761,6 +769,15 @@ impl ClairServerVerifier {
         Ok(srv)
     }
 
+    async fn promote_image_same(self, c: Clair) -> Result<Self> {
+        let want = c.spec.image.as_ref().expect("spec has image");
+        let status = c.status.as_ref().expect("status exists");
+        let got = status.image.as_ref().expect("image promoted");
+        assert_eq!(got, want, "unexpected image");
+
+        Ok(self)
+    }
+
     async fn configuration_create(self, c: Clair) -> Result<Self> {
         use crate::clairs::reason::Configuration as Reason;
 
@@ -1006,6 +1023,57 @@ impl ClairServerVerifier {
                 Event {
                     type_: Some("Normal".into()),
                     reason: Some("ImageRefNotVersioned".to_string()),
+                    action: Some("AdminPost".into()),
+                    note: Some("skipping \"admin\" jobs".into()),
+                    ..Default::default()
+                },
+            )
+            .await?;
+        Ok(srv)
+    }
+
+    async fn admin_post_not_created(self, c: Clair) -> Result<Self> {
+        let (srv, _c) = self
+            .event(
+                c,
+                Event {
+                    type_: Some("Normal".into()),
+                    reason: Some("AdminPostNotReady".to_string()),
+                    action: Some("AdminPost".into()),
+                    note: Some("skipping \"admin\" jobs".into()),
+                    ..Default::default()
+                },
+            )
+            .await?;
+        Ok(srv)
+    }
+
+    async fn admin_post_not_ready<S: AsRef<str>>(mut self, c: Clair, s: S) -> Result<Self> {
+        let ns = c.meta().namespace.as_ref().expect("Clair is namespaced");
+        let name = c.meta().name.as_ref().expect("Clair has a name");
+        let p = Self::expected_path::<Deployment, _, _>(ns, Self::job_name(&c));
+        self.state.insert(
+            Self::expected_path::<Job, _, _>(c.namespace().unwrap(), Self::job_name(&c)),
+            json!({
+                "version": "batch/v1",
+                "kind": "Job",
+                "metadata": {
+                    "name": name,
+                    "namespace": ns,
+                },
+                "spec": { },
+                "status": {
+                    "active": 0,
+                    "succeeded": 1,
+                },
+            }),
+        );
+        let (srv, _c) = self
+            .event(
+                c,
+                Event {
+                    type_: Some("Normal".into()),
+                    reason: Some("AdminPostNotReady".to_string()),
                     action: Some("AdminPost".into()),
                     note: Some("skipping \"admin\" jobs".into()),
                     ..Default::default()

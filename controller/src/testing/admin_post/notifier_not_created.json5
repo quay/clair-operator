@@ -1,0 +1,5 @@
+[
+	{op: "add", path: "/spec/notifier", value: true},
+	{op: "copy", from: "/spec/databases/indexer", path: "/spec/databases/notifier"},
+	{op: "replace", path: "/status/conditions/3/status", value: "False"},
+]

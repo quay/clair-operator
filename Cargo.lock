@@ -473,6 +473,7 @@ dependencies = [
  "api",
  "assert-json-diff",
  "gateway_networking_k8s_io",
+ "json5",
  "jsonpath-rust",
  "k8s-openapi",
  "kube",

@@ -866,6 +866,9 @@ mod tests {
 
         //testcase!(new);
         testcase!(unversioned);
+        testcase!(indexer_not_created);
+        testcase!(matcher_not_created);
+        testcase!(notifier_not_created);
         //testcase!(spec_changed);
         //testcase!(spec_unchanged_check);
         //testcase!(spec_unchanged_done);

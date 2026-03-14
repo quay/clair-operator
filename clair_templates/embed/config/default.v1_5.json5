@@ -1,0 +1,22 @@
+// In the 1.5 version of the config, the network configuration
+// is split into more explicit objects.
+{
+  log_level: "info",
+  matcher: { migrations: true },
+  indexer: { migrations: true },
+  notifier: { migrations: true },
+  metrics: {
+    name: "prometheus",
+  },
+  api: {
+    v1: {
+      enabled: true,
+      network: "tcp",
+      address: ":6060",
+    },
+  },
+  introspection: {
+    network: "tcp",
+    address: ":8089",
+  },
+}
