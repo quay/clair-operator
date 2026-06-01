@@ -38,7 +38,10 @@
 
 use std::{collections::BTreeMap, sync::LazyLock};
 
-use gateway_networking_k8s_io::v1::{grpcroutes::GrpcRouteRulesMatches, httproutes::{HTTPRoute, HttpRouteRulesMatches}};
+use gateway_networking_k8s_io::v1::{
+    grpcroutes::GrpcRouteRulesMatches,
+    httproutes::{HttpRoute, HttpRouteRulesMatches},
+};
 use k8s_openapi::{
     api::{apps::v1::*, autoscaling::v2::*, batch::v1::*, core::v1::*},
     apimachinery::pkg::{
@@ -55,7 +58,8 @@ use api::v1alpha1::*;
 /// DEFAULT_CONFIG is a minimal default configuration for a Clair system.
 ///
 /// The value depends on the minimum version feature selected.
-pub static DEFAULT_CONFIG: &str = include_str!(concat!(env!("OUT_DIR"), "/", "embed_default_config.json"));
+pub static DEFAULT_CONFIG: &str =
+    include_str!(concat!(env!("OUT_DIR"), "/", "embed_default_config.json"));
 
 const CONFIG_ROOT_KEY: &str = "config.json";
 const CONFIG_ROOT_VOLUME_NAME: &str = "root-config";
@@ -471,7 +475,8 @@ impl Build for ConfigMapBuilder {
             },
             data: BTreeMap::from([(
                 self.root_key.unwrap_or_else(|| CONFIG_ROOT_KEY.to_string()),
-                self.root_value.unwrap_or_else(|| DEFAULT_CONFIG.to_string()),
+                self.root_value
+                    .unwrap_or_else(|| DEFAULT_CONFIG.to_string()),
             )])
             .into(),
             ..Default::default()
@@ -869,7 +874,7 @@ impl Build for ServiceBuilder {
     }
 }
 
-/// HTTPRouteBuilder is a builder for a [`HTTPRoute`].
+/// HTTPRouteBuilder is a builder for a [`HttpRoute`].
 pub struct HTTPRouteBuilder {
     namespace: String,
     name: String,
@@ -912,12 +917,12 @@ macro_rules! tryfrom_impls_httproute {
 tryfrom_impls_httproute!(Indexer, Matcher, Notifier);
 
 impl Build for HTTPRouteBuilder {
-    type Output = HTTPRoute;
+    type Output = HttpRoute;
 
     fn build(self) -> Self::Output {
         use gateway_networking_k8s_io::v1::httproutes::*;
 
-        let r = HTTPRoute {
+        let r = HttpRoute {
             metadata: ObjectMeta {
                 name: self.name.clone().into(),
                 owner_references: vec![self.owner_ref].into(),
@@ -956,7 +961,7 @@ impl Build for HTTPRouteBuilder {
             ..Default::default()
         };
 
-        HTTPRoute {
+        HttpRoute {
             metadata: ObjectMeta {
                 name: self.name.clone().into(),
                 ..Default::default()

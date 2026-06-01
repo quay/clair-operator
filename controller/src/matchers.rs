@@ -31,7 +31,7 @@ pub(crate) static FINALIZER: &str = "matchers.clairproject.org";
 /// An error is returned if any setup fails.
 #[instrument(skip_all)]
 pub fn controller(cancel: CancellationToken, state: Arc<State>) -> Result<ControllerFuture> {
-    use gateway_networking_k8s_io::v1::{grpcroutes::GRPCRoute, httproutes::HTTPRoute};
+    use gateway_networking_k8s_io::v1::{grpcroutes::GrpcRoute, httproutes::HttpRoute};
 
     let client = state.client.clone();
     let ctlcfg = watcher::Config::default();
@@ -64,10 +64,10 @@ pub fn controller(cancel: CancellationToken, state: Arc<State>) -> Result<Contro
                 ctlcfg.clone(),
             );
         if state.gvk_exists(&crate::GATEWAY_NETWORKING_HTTPROUTE) {
-            ctl = ctl.owns(Api::<HTTPRoute>::all(client.clone()), ctlcfg.clone());
+            ctl = ctl.owns(Api::<HttpRoute>::all(client.clone()), ctlcfg.clone());
         }
         if state.gvk_exists(&crate::GATEWAY_NETWORKING_GRPCROUTE) {
-            ctl = ctl.owns(Api::<GRPCRoute>::all(client.clone()), ctlcfg.clone());
+            ctl = ctl.owns(Api::<GrpcRoute>::all(client.clone()), ctlcfg.clone());
         }
         let ctl = ctl
             .reconcile_all_on(sig)
@@ -303,19 +303,19 @@ impl Reconciler {
     async fn route(&self) -> Result<()> {
         use gateway_networking_k8s_io::v1::httproutes::*;
 
-        let api = Api::<HTTPRoute>::namespaced(self.client(), self.ns());
+        let api = Api::<HttpRoute>::namespaced(self.client(), self.ns());
         let status = self.matcher.status.clone().unwrap_or_default();
 
         let r = HTTPRouteBuilder::try_from(self.matcher.as_ref())?.build();
         let _r = api
             .patch(&r.name_any(), &PATCH_PARAMS, &Patch::Apply(r))
             .await
-            .inspect_err(|error| error!(%error, "failed to patch HTTPRoute"))?;
+            .inspect_err(|error| error!(%error, "failed to patch HttpRoute"))?;
 
         let route_ref = status.refs.as_ref().and_then(|d| {
             d.iter().find(|&objref| {
-                objref.kind == HTTPRoute::kind(&())
-                    && objref.api_group == HTTPRoute::group(&()).to_string().into()
+                objref.kind == HttpRoute::kind(&())
+                    && objref.api_group == HttpRoute::group(&()).to_string().into()
             })
         });
         if route_ref.is_some() {
@@ -325,7 +325,7 @@ impl Reconciler {
         debug!("updating status");
 
         let cnd = Condition {
-            message: "created HTTPRoute".into(),
+            message: "created HttpRoute".into(),
             observed_generation: self.matcher.metadata.generation,
             last_transition_time: meta::v1::Time(Timestamp::now()),
             reason: "HTTPRouteCreated".into(),

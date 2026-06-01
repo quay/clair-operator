@@ -35,7 +35,7 @@ pub(crate) static FINALIZER: &str = "indexers.clairproject.org";
 /// An error is returned if any setup fails.
 #[instrument(skip_all)]
 pub fn controller(cancel: CancellationToken, state: Arc<State>) -> Result<ControllerFuture> {
-    use gateway_networking_k8s_io::v1::{grpcroutes::GRPCRoute, httproutes::HTTPRoute};
+    use gateway_networking_k8s_io::v1::{grpcroutes::GrpcRoute, httproutes::HttpRoute};
 
     let client = state.client.clone();
     let ctlcfg = watcher::Config::default();
@@ -70,10 +70,10 @@ pub fn controller(cancel: CancellationToken, state: Arc<State>) -> Result<Contro
             );
         // Opportunisitically enable HTTP and gRPC support:
         if state.gvk_exists(&crate::GATEWAY_NETWORKING_HTTPROUTE) {
-            ctl = ctl.owns(Api::<HTTPRoute>::all(client.clone()), ctlcfg.clone());
+            ctl = ctl.owns(Api::<HttpRoute>::all(client.clone()), ctlcfg.clone());
         }
         if state.gvk_exists(&crate::GATEWAY_NETWORKING_GRPCROUTE) {
-            ctl = ctl.owns(Api::<GRPCRoute>::all(client.clone()), ctlcfg.clone());
+            ctl = ctl.owns(Api::<GrpcRoute>::all(client.clone()), ctlcfg.clone());
         }
         // Finish set up.
         let ctl = ctl

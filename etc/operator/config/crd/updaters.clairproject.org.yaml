@@ -5,7 +5,6 @@ metadata:
 spec:
   group: clairproject.org
   names:
-    categories: []
     kind: Updater
     plural: updaters
     shortNames:

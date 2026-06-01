@@ -5,6 +5,8 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 publish.workspace = true
+[lints]
+workspace = true
 
 [dependencies]
 json-patch.workspace = true
@@ -12,8 +14,8 @@ serde_json.workspace = true
 tracing.workspace = true
 
 libc = "0.2"
-jsonschema = { version = "0.45", default-features = false }
-cel = "0.12"
+jsonschema = { version = "0.66", default-features = false }
+cel = "0.16"
 
 [dependencies.k8s-openapi]
 workspace = true
@@ -25,9 +27,9 @@ optional = true
 features = [ "macros", "rt" ]
 
 [build-dependencies]
-bindgen = "0.72"
+bindgen = "0.73"
 serde_json.workspace = true
-jsonschema = { version = "0.45", default-features = false }
+jsonschema = { version = "0.66", default-features = false }
 
 [features]
 default = []

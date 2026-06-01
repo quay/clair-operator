@@ -2,11 +2,11 @@ use std::{
     borrow::Cow,
     env,
     ffi::OsStr,
-    ops::Not,
     path::{Path, PathBuf},
     sync::LazyLock,
 };
 
+use log::{Level, debug, info, log_enabled};
 use scopeguard::guard;
 use serde::Deserialize;
 use xshell::{Shell, cmd};
@@ -119,8 +119,12 @@ struct CiVersions {
     kopium: String,
 }
 
-pub static KUBE_VERSION: LazyLock<String> =
-    LazyLock::new(|| env::var("KUBE_VERSION").unwrap_or_else(|_| METADATA.kube()));
+pub static KUBE_VERSION: LazyLock<String> = LazyLock::new(|| {
+    let which = "KUBE_VERSION";
+    let version = env::var(which).unwrap_or_else(|_| METADATA.kube());
+    debug!(which, version; "using version");
+    version
+});
 pub static KIND_VERSION: LazyLock<String> =
     LazyLock::new(|| env::var("KIND_VERSION").unwrap_or_else(|_| METADATA.kind()));
 pub static KUSTOMIZE_VERSION: LazyLock<String> =
@@ -162,6 +166,7 @@ pub fn shell() -> xshell::Result<Shell> {
         std::env::join_paths(paths).expect("unable to reconstruct PATH"),
     );
     sh.change_dir(WORKSPACE.as_path());
+    debug!(value= sh.var("PATH").unwrap(); "set PATH");
 
     Ok(sh)
 }
@@ -184,7 +189,8 @@ impl Drop for KinD {
     fn drop(&mut self) {
         let name = self.name.as_str();
         let sh = shell().unwrap();
-        cmd!(sh, "kind --quiet delete cluster --name {name}")
+        let quiet = (!log_enabled!(Level::Debug)).then_some("--quiet");
+        cmd!(sh, "kind {quiet...} delete cluster --name {name}")
             .run()
             .unwrap();
     }
@@ -232,21 +238,18 @@ impl KinDBuilder {
 
         let name = "ci";
         let (k8s_ver, _patch) = KUBE_VERSION.rsplit_once('.').unwrap();
-        println!(
-            "{}using k8s version: {k8s_ver}",
-            if *GITHUB_ACTIONS { "::notice::" } else { "# " }
-        );
+        info!(version = k8s_ver; "k8s");
         let config = WORKSPACE
             .join("etc/tests/")
             .join(format!("kind-{k8s_ver}.yaml"));
         sh.change_dir(WORKSPACE.as_path());
 
-        let quiet = GITHUB_ACTIONS.not().then(|| "--quiet");
+        let quiet = (!log_enabled!(Level::Debug)).then_some("--quiet");
         // Put the guard here so that it gets torn down if the cluster gets into a half-constructed
         // state.
         let mut ok = guard(false, |ok| {
             if !ok {
-                let _ = cmd!(sh, "kind --quiet delete cluster --name {name}").run();
+                let _ = cmd!(sh, "kind {quiet...} delete cluster --name {name}").run();
             }
         });
 

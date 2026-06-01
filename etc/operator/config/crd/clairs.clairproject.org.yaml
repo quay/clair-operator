@@ -14,8 +14,7 @@ spec:
     singular: clair
   scope: Namespaced
   versions:
-  - additionalPrinterColumns: []
-    name: v1alpha1
+  - name: v1alpha1
     schema:
       openAPIV3Schema:
         description: Auto-generated derived type for ClairSpec via `CustomResource`

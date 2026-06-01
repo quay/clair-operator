@@ -7,12 +7,15 @@ use std::{
 };
 
 use clap::{Arg, ArgAction, Command, ValueHint, crate_authors, crate_name, crate_version};
+use env_logger::Builder;
+use log::{LevelFilter, debug, error, info};
 use signal_hook::{consts::SIGINT, low_level::pipe};
 use xshell::{Shell, cmd};
 
 use xtask::*;
 
 fn main() {
+    let mut builder = Builder::new();
     let deploy_args = [
         Arg::new("image")
             .long("image")
@@ -47,6 +50,13 @@ fn main() {
         .author(crate_authors!())
         .version(crate_version!())
         .about("Build + task support for clair-operator")
+        .arg(
+            Arg::new("debug")
+                .short('D')
+                .env("DEBUG")
+                .help("enable debug log output")
+                .action(ArgAction::SetTrue)
+        )
         .subcommand_required(true)
         .subcommands(&[
             Command::new("ci")
@@ -114,8 +124,8 @@ fn main() {
                 .about("generate rust bindings for thrird-party CRDs")
                 .subcommand_required(true)
                 .subcommands(&[
-                    Command::new("gateway-api").about("generate Gateway API bindings").args(&[dry_run.clone()]),
-                    Command::new("olm").about("generate OLM bindings").args(&[dry_run.clone()]),
+                    Command::new("gateway-api").about("generate Gateway API bindings").args(std::slice::from_ref(&dry_run)),
+                    Command::new("olm").about("generate OLM bindings").args(std::slice::from_ref(&dry_run)),
                 ]),
             Command::new("install")
                 .display_order(3)
@@ -137,14 +147,21 @@ fn main() {
                     .help("don't automatically run controllers")
                     .action(ArgAction::SetTrue)]),
         ]);
+    let top = cmd.get_matches();
+    let level = if top.get_flag("debug") {
+        LevelFilter::Debug
+    } else {
+        LevelFilter::Info
+    };
+    builder.filter(None, level).init();
     let sh = shell()
         .map_err(|err| {
-            eprintln!("unable to create shell context: {err}");
+            error!("unable to create shell context: {err}");
             process::exit(1);
         })
         .unwrap();
 
-    if let Err(e) = match cmd.get_matches().subcommand() {
+    if let Err(e) = match top.subcommand() {
         Some(("bundle", m)) => bundle(sh, m.into()),
         Some(("catalog", m)) => catalog(m.into()),
         Some(("ci", m)) => ci(m.into()),
@@ -164,7 +181,7 @@ fn main() {
         Some((unknown, _)) => Err(format!("unknown subcommand: {unknown}").into()),
         None => Err("no subcommand provided".into()),
     } {
-        eprintln!("{e}");
+        error!("{e}");
         process::exit(1);
     }
 }
@@ -178,7 +195,7 @@ fn demo(opts: DemoOpts) -> Result<()> {
     let sh = shell()?;
 
     sh.set_var("KUBECONFIG", &cfgpath);
-    eprintln!("# putting KUBECONFIG at {cfgpath:?}");
+    info!(path:? = cfgpath; "writing KUBECONFIG");
     sh.set_var(
         "RUST_LOG",
         "controller=debug,clair_config=debug,webhook=debug",
@@ -190,11 +207,11 @@ fn demo(opts: DemoOpts) -> Result<()> {
         .with_istio()
         .build(&sh)?;
 
-    eprintln!("# loading CRDs");
+    debug!("loading CRDs");
     cmd!(sh, "{cargo} xtask install").run()?;
 
     let _ctrl = if opts.run_controller {
-        eprintln!("# running controllers");
+        debug!("running controllers");
         Some(
             Command::new(cargo)
                 .env("KUBECONFIG", &cfgpath)
@@ -206,16 +223,16 @@ fn demo(opts: DemoOpts) -> Result<()> {
         None
     };
 
-    eprintln!("# take it for a spin:");
-    eprintln!("#\tKUBECONFIG={cfgpath:?} kubectl get crds");
+    println!("# take it for a spin:");
+    println!("#\tKUBECONFIG={cfgpath:?} kubectl get crds");
     let samples = CONFIG_DIR.join("samples");
-    eprintln!("# look in \"{}\" for some samples", rel(&samples));
-    eprintln!("# ^C to tear down");
+    println!("# look in \"{}\" for some samples", rel(&samples));
+    println!("# ^C to tear down");
     let mut _block = [0];
     rd.read_exact(&mut _block)?;
 
-    eprintln!();
-    eprintln!("# 🫠");
+    println!();
+    println!("# 🫠");
     Ok(())
 }
 
@@ -242,10 +259,13 @@ fn ci(opts: CiOpts) -> Result<()> {
         "controller=trace,clair_config=trace,webhook=trace",
     );
     sh.set_var("RUST_BACKTRACE", "1");
+    if find::builder(&sh)? == "podman" {
+        sh.set_var("KIND_EXPERIMENTAL_PROVIDER", "podman");
+    }
     check::kubectl(&sh)?;
     let _kind = KinDBuilder::default().with_gateway().build(&sh)?;
 
-    eprintln!("# adding CI label");
+    debug!("adding CI label");
     cmd!(
         sh,
         "kubectl label namespace default clairproject.org/safe-to-run-tests=true"
@@ -262,24 +282,21 @@ fn ci(opts: CiOpts) -> Result<()> {
         sh.set_var("CARGO_INCREMENTAL", "0");
         sh.set_var("RUSTFLAGS", "-Cinstrument-coverage");
         sh.set_var("LLVM_PROFILE_FILE", "ci_test_%m_%p.profraw");
-    } else {
-        eprintln!("# skipping code coverage");
     };
-    eprintln!("# running CI tests");
-    let use_nextest = cmd!(sh, "{cargo} nextest help")
+    let nextest = cmd!(sh, "{cargo} nextest help")
         .quiet()
         .ignore_stdout()
         .ignore_stderr()
         .run()
         .is_ok();
+    debug!(coverage, nextest; "running CI tests");
     let mut test_args = vec![];
     let ar = WORKSPACE.join("tests.tar.zst");
     let w = WORKSPACE.to_string_lossy().to_string();
-    if use_nextest {
-        eprintln!("# using nextest");
+    if nextest {
         test_args.extend_from_slice(&["nextest", "run", "--profile", "ci"]);
         if ar.exists() {
-            eprintln!("# using archive \"{}\"", ar.display());
+            debug!("using archive \"{}\"", ar.display());
             test_args.push("--archive-file");
             test_args.push(ar.to_str().unwrap());
             test_args.push("--workspace-remap");
@@ -370,7 +387,7 @@ fn bundle(sh: Shell, opts: BundleOpts) -> Result<()> {
         sh.write_file(f, &sed.stdout)?;
     }
 
-    eprintln!("# wrote bundle to: {}", rel(out_dir));
+    info!("wrote bundle to: {}", rel(out_dir));
 
     if opts.build || opts.push {
         let builder = find::builder(&sh)?;

@@ -19,8 +19,11 @@ const CEL_VALIDATE: &str = "celValidate";
 static FACTORY: LazyLock<CelFactory> = LazyLock::new(CelFactory::default);
 
 /// Options returns a default [`ValidationOptions`].
+//
+// NOTE(hank): I'm pretty sure the `'static` lifetime is correct, but also not sure what motivated
+// the addition of the lifetime to the `jsonschema` package.
 #[inline]
-fn options() -> ValidationOptions {
+fn options() -> ValidationOptions<'static> {
     jsonschema::options().with_keyword(CEL_VALIDATE, |parent, value, path| {
         let v = FACTORY.create(Which::Validate, parent, value, path)?;
         Ok(Box::new(v))
@@ -159,7 +162,7 @@ impl Cel {
     }
 }
 
-impl Keyword for Cel {
+impl Keyword<'_> for Cel {
     fn validate<'i>(&self, instance: &'i Value) -> Result<(), ValidationError<'i>> {
         let out = self
             .exec(instance)
