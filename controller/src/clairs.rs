@@ -31,7 +31,7 @@ use crate::{
     util::check_owned_resource,
 };
 use api::v1alpha1::{Clair, ClairStatus, DropinSelector, Indexer, Matcher, Notifier};
-use clair_templates::{
+use templates::{
     Build, ConfigMapBuilder, ConfigSourceBuilder, IndexerBuilder, JobBuilder, MatcherBuilder,
     NotifierBuilder,
 };

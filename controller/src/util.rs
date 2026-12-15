@@ -21,7 +21,7 @@ use crate::{
     condition::{ConditionTypeFor, Conditions},
     prelude::instrument,
 };
-use clair_templates::{Build, Error as TemplateError};
+use templates::{Build, Error as TemplateError};
 
 /// Check_owned_resource builds an owned resource (of type `R`) for T using the templater `B`.
 #[instrument(skip(obj, ctx), err, fields(

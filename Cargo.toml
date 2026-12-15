@@ -3,7 +3,7 @@ resolver = "3"
 members = [
 	"api",
 	"clair_config",
-	"clair_templates",
+	"templates",
 	"controller",
 	"gateway_networking_k8s_io",
 	"macros",

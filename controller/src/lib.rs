@@ -151,7 +151,7 @@ pub enum Error {
     Assets(String),
     /// Template means there was an error creating a templated resouce.
     #[error("template error: {0}")]
-    Template(#[from] clair_templates::Error),
+    Template(#[from] templates::Error),
     /// Config means the Clair config validation process failed.
     #[error("clair config error: {0}")]
     Config(#[from] clair_config::Error),

@@ -16,7 +16,7 @@ use tokio::{
 use tokio_stream::wrappers::SignalStream;
 
 use crate::{cmp_condition, merge_condition, prelude::*};
-use clair_templates::{
+use templates::{
     Build, DeploymentBuilder, HTTPRouteBuilder, HorizontalPodAutoscalerBuilder, ServiceBuilder,
     render_dropin,
 };

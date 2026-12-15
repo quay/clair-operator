@@ -25,7 +25,7 @@ use tokio::{
 use tokio_stream::wrappers::SignalStream;
 
 use crate::{Context, prelude::*, util::check_owned_resource};
-use clair_templates::{Build, ServiceBuilder, render_dropin};
+use templates::{Build, ServiceBuilder, render_dropin};
 use v1alpha1::Indexer;
 
 pub(crate) static FINALIZER: &str = "indexers.clairproject.org";
@@ -155,10 +155,10 @@ async fn reconcile(indexer: Arc<Indexer>, ctx: Arc<Context>) -> Result<Action> {
 
 #[instrument(skip(ctx, obj))]
 async fn reconcile_one(obj: Arc<Indexer>, ctx: Arc<Context>) -> Result<Action> {
-    use clair_templates::{DeploymentBuilder, HorizontalPodAutoscalerBuilder, ServiceBuilder};
     use k8s_openapi::api::{
         apps::v1::Deployment, autoscaling::v2::HorizontalPodAutoscaler, core::v1::Service,
     };
+    use templates::{DeploymentBuilder, HorizontalPodAutoscalerBuilder, ServiceBuilder};
 
     if let Some(a) = check_spec(&obj, &ctx).await? {
         return Ok(a);

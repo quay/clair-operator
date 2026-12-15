@@ -19,7 +19,7 @@ telemetry = ["opentelemetry-otlp"]
 api = { path = "../api" }
 controller_macros = { path = "../macros" }
 clair_config = { path = "../clair_config", features = ["k8s", "tokio"] }
-clair_templates = { path = "../clair_templates" }
+templates = { path = "../templates" }
 gateway_networking_k8s_io = { path = "../gateway_networking_k8s_io" }
 
 clap.workspace = true
